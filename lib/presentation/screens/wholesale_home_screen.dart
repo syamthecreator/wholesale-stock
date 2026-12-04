@@ -23,8 +23,15 @@ import 'package:wholesale_stock/services/pdf_text_extractor.dart';
 import 'package:wholesale_stock/services/wholesale_parsers.dart';
 import 'package:wholesale_stock/services/xlsx_to_csv_converter.dart';
 
-class WholesaleHomeScreen extends StatelessWidget {
+class WholesaleHomeScreen extends StatefulWidget {
   const WholesaleHomeScreen({super.key});
+
+  @override
+  State<WholesaleHomeScreen> createState() => _WholesaleHomeScreenState();
+}
+
+class _WholesaleHomeScreenState extends State<WholesaleHomeScreen> {
+  bool _sidebarCollapsed = false;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +49,7 @@ class WholesaleHomeScreen extends StatelessWidget {
     final compact = DsBreakpoints.isCompact(width);
     final selectedShop = provider.selectedShop;
     final hPad = compact ? 14.0 : 24.0;
+    final sidebarWidth = _sidebarCollapsed ? 72.0 : 256.0;
 
     return Scaffold(
       backgroundColor: c.pageBg,
@@ -65,7 +73,12 @@ class WholesaleHomeScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (hasSidebar)
-            WsSidebar(onAddShop: () => _handleAddShop(context, provider)),
+            WsSidebar(
+              collapsed: _sidebarCollapsed,
+              onToggleCollapse: () =>
+                  setState(() => _sidebarCollapsed = !_sidebarCollapsed),
+              onAddShop: () => _handleAddShop(context, provider),
+            ),
           Expanded(
             child: Column(
               children: [
@@ -77,7 +90,7 @@ class WholesaleHomeScreen extends StatelessWidget {
                     selectedShop,
                     hasSidebar: hasSidebar,
                     compact: compact,
-                    contentWidth: width - (hasSidebar ? 240 : 0),
+                    contentWidth: width - (hasSidebar ? sidebarWidth : 0),
                   ),
                 ),
                 Expanded(
@@ -241,6 +254,13 @@ class WholesaleHomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      _buildBreadcrumbs(
+                        context,
+                        provider,
+                        selectedShop,
+                        selectedBranch,
+                      ),
+                      const SizedBox(height: 4),
                       Text(
                         title,
                         maxLines: 1,
@@ -258,12 +278,41 @@ class WholesaleHomeScreen extends StatelessWidget {
                   ),
                 ),
                 if (provider.busy)
-                  const Padding(
-                    padding: EdgeInsets.only(left: 12),
-                    child: SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.primarySoft,
+                        borderRadius: BorderRadius.circular(DsRadius.pill),
+                        border: Border.all(
+                          color: c.primary.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 13,
+                            height: 13,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: c.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Text(
+                            'Syncing',
+                            style: t.caption.copyWith(
+                              color: c.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 if (selectedShop == null && !hasSidebar) ...[
@@ -292,6 +341,73 @@ class WholesaleHomeScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildBreadcrumbs(
+    BuildContext context,
+    WholesaleStockProvider provider,
+    WholesaleShop? selectedShop,
+    WholesaleBranch? selectedBranch,
+  ) {
+    final c = context.ds;
+    final t = context.dsText;
+
+    Widget crumb(String label, {VoidCallback? onTap, bool active = false}) {
+      final text = Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: t.caption.copyWith(
+          fontSize: 11.5,
+          fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+          color: active ? c.primary : c.textMuted,
+        ),
+      );
+      if (onTap == null) return text;
+      return InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(DsRadius.sm - 2),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+          child: text,
+        ),
+      );
+    }
+
+    Widget sep() => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      child: Icon(RemixIcons.arrow_right_s_line, size: 13, color: c.textMuted),
+    );
+
+    if (selectedShop == null) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          crumb('Workspace'),
+          sep(),
+          crumb('Overview', active: true),
+        ],
+      );
+    }
+
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        crumb('Overview', onTap: () => provider.selectShop(null)),
+        sep(),
+        crumb(
+          selectedShop.name,
+          active: selectedBranch == null,
+          onTap: selectedBranch == null
+              ? null
+              : () => provider.selectBranch(null),
+        ),
+        if (selectedBranch != null) ...[
+          sep(),
+          crumb(selectedBranch.name, active: true),
+        ],
+      ],
     );
   }
 
