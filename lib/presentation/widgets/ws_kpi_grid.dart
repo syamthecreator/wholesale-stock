@@ -1,0 +1,133 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/ds_colors.dart';
+import '../../core/theme/ds_theme.dart';
+import '../../core/theme/ds_tokens.dart';
+import 'ds_components.dart';
+
+/// Data for one statistic card.
+class WsKpi {
+  const WsKpi({
+    required this.label,
+    required this.value,
+    required this.badge,
+    required this.icon,
+    required this.accent,
+    this.subtext,
+  });
+
+  final String label;
+  final String value;
+  final String badge;
+  final IconData icon;
+  final DsAccent accent;
+  final String? subtext;
+}
+
+/// Responsive grid of statistic cards: 4-up on desktop, 2-up on tablet, 1-up on mobile.
+class WsKpiGrid extends StatelessWidget {
+  const WsKpiGrid({super.key, required this.items, this.spacing = 14});
+
+  final List<WsKpi> items;
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        final columns = w >= 900 ? 4 : (w >= 480 ? 2 : 1);
+        final itemWidth = (w - spacing * (columns - 1)) / columns;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final k in items)
+              SizedBox(
+                width: itemWidth,
+                child: WsKpiCard(kpi: k, compact: itemWidth < 210),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class WsKpiCard extends StatelessWidget {
+  const WsKpiCard({super.key, required this.kpi, this.compact = false});
+
+  final WsKpi kpi;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ds;
+    final t = context.dsText;
+    return DsCard(
+      padding: EdgeInsets.all(compact ? 14 : 18),
+      radius: DsRadius.xl - 2,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  kpi.label,
+                  style: t.caption.copyWith(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    color: c.textMuted,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              DsPill(
+                label: kpi.badge,
+                accent: kpi.accent,
+                dense: true,
+              ),
+            ],
+          ),
+          SizedBox(height: compact ? 12 : 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    kpi.value,
+                    style: t.display.copyWith(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: c.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              DsIconTile(icon: kpi.icon, accent: kpi.accent, size: 34),
+            ],
+          ),
+          if (kpi.subtext != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              kpi.subtext!,
+              style: t.caption.copyWith(
+                fontSize: 11.5,
+                color: c.textMuted,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
