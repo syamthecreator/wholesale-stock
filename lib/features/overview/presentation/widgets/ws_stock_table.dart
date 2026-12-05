@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:wholesale_stock/models/wholesale_stock_models.dart';
-import 'package:wholesale_stock/providers/wholesale_stock_provider.dart';
+import 'package:wholesale_stock/features/wholesale_shops/models/wholesale_stock_models.dart';
+import 'package:wholesale_stock/core/provider/wholesale_stock_provider.dart';
 
-import '../../core/theme/ds_theme.dart';
-import '../../core/theme/ds_tokens.dart';
-import 'ds_buttons.dart';
-import 'ds_components.dart';
-import 'ws_status.dart';
+import 'package:wholesale_stock/core/theme/ds_theme.dart';
+import 'package:wholesale_stock/core/theme/ds_tokens.dart';
+import 'package:wholesale_stock/core/widgets/ds_buttons.dart';
+import 'package:wholesale_stock/core/widgets/ds_components.dart';
+
+import '../../../wholesale_shops/presentation/widgets/ws_status.dart';
 
 /// Sortable stock balance table. Scrolls horizontally on narrow screens while
 /// keeping a fixed header and a vertically scrolling body.

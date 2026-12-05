@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:remixicon/remixicon.dart';
 
-import '../../core/theme/ds_colors.dart';
-import '../../core/theme/ds_theme.dart';
-import '../../core/theme/ds_tokens.dart';
+import '../theme/ds_colors.dart';
+import '../theme/ds_theme.dart';
+import '../theme/ds_tokens.dart';
 import 'ds_buttons.dart';
 
 /// Shared dialog chrome: icon tile, title/subtitle, scrollable body, actions.

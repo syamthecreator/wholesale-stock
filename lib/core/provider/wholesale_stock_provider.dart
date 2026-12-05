@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
-import 'package:wholesale_stock/models/wholesale_stock_models.dart';
-import 'package:wholesale_stock/services/wholesale_stock_service.dart';
+import 'package:wholesale_stock/features/wholesale_shops/models/wholesale_stock_models.dart';
+import 'package:wholesale_stock/features/wholesale_shops/services/wholesale_stock_service.dart';
 
 enum StockSortColumn { status, article, sent, sold, balance }
+
+enum WorkspaceSection { overview, wholesaleShops }
 
 class WholesaleStockProvider extends ChangeNotifier {
   final WholesaleStockService _service = WholesaleStockService.instance;
@@ -18,6 +20,7 @@ class WholesaleStockProvider extends ChangeNotifier {
   bool _busy = false;
 
   // Workspace UI state (replaces all widget setState)
+  WorkspaceSection _section = WorkspaceSection.overview;
   String? _selectedShopId;
   String? _selectedBranchId;
   int _activeTab = 0;
@@ -27,6 +30,7 @@ class WholesaleStockProvider extends ChangeNotifier {
   StockSortColumn _sortColumn = StockSortColumn.status;
   bool _sortAscending = true;
   bool _last30DaysOnly = false;
+  bool _sidebarCollapsed = false;
 
   List<WholesaleShop> get shops => List.unmodifiable(_shops);
   List<WholesaleBranch> get branches => List.unmodifiable(_branches);
@@ -36,6 +40,7 @@ class WholesaleStockProvider extends ChangeNotifier {
   bool get loading => _loading;
   bool get busy => _busy;
 
+  WorkspaceSection get section => _section;
   String? get selectedShopId => _selectedShopId;
   String? get selectedBranchId => _selectedBranchId;
   int get activeTab => _activeTab;
@@ -45,6 +50,12 @@ class WholesaleStockProvider extends ChangeNotifier {
   StockSortColumn get sortColumn => _sortColumn;
   bool get sortAscending => _sortAscending;
   bool get last30DaysOnly => _last30DaysOnly;
+  bool get sidebarCollapsed => _sidebarCollapsed;
+
+  void toggleSidebarCollapsed() {
+    _sidebarCollapsed = !_sidebarCollapsed;
+    notifyListeners();
+  }
 
   void toggleDateRangeFilter() {
     _last30DaysOnly = !_last30DaysOnly;
@@ -90,6 +101,16 @@ class WholesaleStockProvider extends ChangeNotifier {
   void setBusy(bool value) {
     if (_busy == value) return;
     _busy = value;
+    notifyListeners();
+  }
+
+  void selectSection(WorkspaceSection section) {
+    _section = section;
+    _selectedShopId = null;
+    _selectedBranchId = null;
+    _activeTab = 0;
+    _itemSearch = '';
+    _statusFilter = null;
     notifyListeners();
   }
 

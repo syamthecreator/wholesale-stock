@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wholesale_stock/services/wholesale_parsers.dart';
+import 'package:wholesale_stock/features/wholesale_shops/services/wholesale_parsers.dart';
 
 void main() {
   group('InvoicePdfParser', () {

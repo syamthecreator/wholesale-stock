@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:wholesale_stock/core/theme/ds_colors.dart';
-import 'package:wholesale_stock/presentation/screens/wholesale_home_screen.dart';
-import 'package:wholesale_stock/providers/theme_provider.dart';
-import 'package:wholesale_stock/providers/wholesale_stock_provider.dart';
+import 'package:wholesale_stock/features/overview/presentation/screens/wholesale_home_screen.dart';
+import 'package:wholesale_stock/core/provider/theme_provider.dart';
+import 'package:wholesale_stock/core/provider/wholesale_stock_provider.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();

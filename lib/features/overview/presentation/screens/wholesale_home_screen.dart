@@ -5,33 +5,27 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:wholesale_stock/core/utils/csv_download.dart';
-import 'package:wholesale_stock/models/wholesale_stock_models.dart';
+import 'package:wholesale_stock/features/wholesale_shops/models/wholesale_stock_models.dart';
 import 'package:wholesale_stock/core/theme/ds_theme.dart';
 import 'package:wholesale_stock/core/theme/ds_tokens.dart';
-import 'package:wholesale_stock/presentation/widgets/ds_buttons.dart';
-import 'package:wholesale_stock/presentation/widgets/ds_components.dart';
-import 'package:wholesale_stock/presentation/widgets/ds_dialog.dart';
-import 'package:wholesale_stock/presentation/widgets/ws_history_lists.dart';
-import 'package:wholesale_stock/presentation/widgets/ws_kpi_grid.dart';
-import 'package:wholesale_stock/presentation/widgets/ws_overview_dashboard.dart';
-import 'package:wholesale_stock/presentation/widgets/ws_sidebar.dart';
-import 'package:wholesale_stock/presentation/widgets/ws_dialogs.dart';
-import 'package:wholesale_stock/presentation/widgets/ws_stock_table.dart';
-import 'package:wholesale_stock/providers/theme_provider.dart';
-import 'package:wholesale_stock/providers/wholesale_stock_provider.dart';
-import 'package:wholesale_stock/services/pdf_text_extractor.dart';
-import 'package:wholesale_stock/services/wholesale_parsers.dart';
-import 'package:wholesale_stock/services/xlsx_to_csv_converter.dart';
+import 'package:wholesale_stock/core/widgets/ds_buttons.dart';
+import 'package:wholesale_stock/core/widgets/ds_components.dart';
+import 'package:wholesale_stock/core/widgets/ds_dialog.dart';
+import 'package:wholesale_stock/features/overview/presentation/widgets/ws_overview_dashboard.dart';
+import 'package:wholesale_stock/features/wholesale_shops/presentation/screens/wholesale_shops_screen.dart';
+import 'package:wholesale_stock/features/wholesale_shops/presentation/widgets/ws_dialogs.dart';
+import 'package:wholesale_stock/features/overview/presentation/widgets/ws_history_lists.dart';
+import 'package:wholesale_stock/features/overview/presentation/widgets/ws_stock_table.dart';
+import 'package:wholesale_stock/core/widgets/ws_kpi_grid.dart';
+import 'package:wholesale_stock/core/widgets/ws_sidebar.dart';
+import 'package:wholesale_stock/core/provider/theme_provider.dart';
+import 'package:wholesale_stock/core/provider/wholesale_stock_provider.dart';
+import 'package:wholesale_stock/features/wholesale_shops/services/pdf_text_extractor.dart';
+import 'package:wholesale_stock/features/wholesale_shops/services/wholesale_parsers.dart';
+import 'package:wholesale_stock/features/wholesale_shops/services/xlsx_to_csv_converter.dart';
 
-class WholesaleHomeScreen extends StatefulWidget {
+class WholesaleHomeScreen extends StatelessWidget {
   const WholesaleHomeScreen({super.key});
-
-  @override
-  State<WholesaleHomeScreen> createState() => _WholesaleHomeScreenState();
-}
-
-class _WholesaleHomeScreenState extends State<WholesaleHomeScreen> {
-  bool _sidebarCollapsed = false;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +43,8 @@ class _WholesaleHomeScreenState extends State<WholesaleHomeScreen> {
     final compact = DsBreakpoints.isCompact(width);
     final selectedShop = provider.selectedShop;
     final hPad = compact ? 14.0 : 24.0;
-    final sidebarWidth = _sidebarCollapsed ? 72.0 : 256.0;
+    final sidebarCollapsed = provider.sidebarCollapsed;
+    final sidebarWidth = sidebarCollapsed ? 72.0 : 256.0;
 
     return Scaffold(
       backgroundColor: c.pageBg,
@@ -74,9 +69,8 @@ class _WholesaleHomeScreenState extends State<WholesaleHomeScreen> {
         children: [
           if (hasSidebar)
             WsSidebar(
-              collapsed: _sidebarCollapsed,
-              onToggleCollapse: () =>
-                  setState(() => _sidebarCollapsed = !_sidebarCollapsed),
+              collapsed: sidebarCollapsed,
+              onToggleCollapse: provider.toggleSidebarCollapsed,
               onAddShop: () => _handleAddShop(context, provider),
             ),
           Expanded(
@@ -106,15 +100,26 @@ class _WholesaleHomeScreenState extends State<WholesaleHomeScreen> {
                               children: [...previous, ?current],
                             ),
                             child: KeyedSubtree(
-                              key: ValueKey(selectedShop?.id ?? '__overview__'),
-                              child: selectedShop == null
-                                  ? const WsOverviewDashboard()
-                                  : _buildShopWorkspace(
+                              key: ValueKey(
+                                selectedShop?.id ??
+                                    '__${provider.section.name}__',
+                              ),
+                              child: selectedShop != null
+                                  ? _buildShopWorkspace(
                                       context,
                                       provider,
                                       selectedShop,
                                       compact,
-                                    ),
+                                    )
+                                  : (provider.section ==
+                                            WorkspaceSection.wholesaleShops
+                                        ? WholesaleShopsScreen(
+                                            onAddShop: () => _handleAddShop(
+                                              context,
+                                              provider,
+                                            ),
+                                          )
+                                        : const WsOverviewDashboard()),
                             ),
                           ),
                         ),
@@ -149,6 +154,10 @@ class _WholesaleHomeScreenState extends State<WholesaleHomeScreen> {
               ? provider.computeShopSummary(selectedShop.id)
               : provider.computeBranchSummary(selectedBranch.id));
 
+    final isShopsSection =
+        selectedShop == null &&
+        provider.section == WorkspaceSection.wholesaleShops;
+
     final actions = <Widget>[
       if (selectedShop == null) ...[
         DsSoftButton(
@@ -156,17 +165,18 @@ class _WholesaleHomeScreenState extends State<WholesaleHomeScreen> {
           icon: RemixIcons.calendar_line,
           onPressed: provider.toggleDateRangeFilter,
         ),
-        DsSoftButton(
-          label: 'Upload Invoice / Sales',
-          icon: RemixIcons.upload_cloud_2_line,
-          onPressed: () {
-            if (provider.shops.isEmpty) {
-              _handleAddShop(context, provider);
-            } else {
-              provider.selectShop(provider.shops.first.id);
-            }
-          },
-        ),
+        if (!isShopsSection)
+          DsSoftButton(
+            label: 'Upload Invoice / Sales',
+            icon: RemixIcons.upload_cloud_2_line,
+            onPressed: () {
+              if (provider.shops.isEmpty) {
+                _handleAddShop(context, provider);
+              } else {
+                provider.selectShop(provider.shops.first.id);
+              }
+            },
+          ),
         DsPrimaryButton(
           label: 'Add Shop',
           icon: RemixIcons.add_line,
@@ -215,12 +225,15 @@ class _WholesaleHomeScreenState extends State<WholesaleHomeScreen> {
         : contentWidth >= 1120;
 
     final title = selectedShop == null
-        ? 'Wholesale Stock Overview'
+        ? (isShopsSection ? 'Wholesale Shops' : 'Wholesale Stock Overview')
         : (selectedBranch == null
               ? '${selectedShop.name} — All Branches'
               : '${selectedShop.name} / ${selectedBranch.name}');
+
     final subtitle = selectedShop == null
-        ? 'Monitor stock sent (PDF) vs. shop sales (CSV / XLSX) across all partners'
+        ? (isShopsSection
+              ? '${provider.shops.length} wholesale partner(s) • Tap any shop card to view branches and stock'
+              : 'Monitor stock sent (PDF) vs. shop sales (CSV / XLSX) across all partners')
         : (selectedBranch != null && selectedBranch.siteCodes.isNotEmpty
               ? 'Site Code(s): ${selectedBranch.siteCodes.join(', ')}  •  Low stock limit: ${selectedBranch.lowStockThreshold} pcs'
               : '${provider.branchesForShop(selectedShop.id).length} branch(es) tracked');
@@ -381,20 +394,25 @@ class _WholesaleHomeScreenState extends State<WholesaleHomeScreen> {
     );
 
     if (selectedShop == null) {
+      final isShops = provider.section == WorkspaceSection.wholesaleShops;
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           crumb('Workspace'),
           sep(),
-          crumb('Overview', active: true),
+          crumb(isShops ? 'Wholesale Shops' : 'Overview', active: true),
         ],
       );
     }
 
+    final rootLabel = provider.section == WorkspaceSection.wholesaleShops
+        ? 'Wholesale Shops'
+        : 'Overview';
+
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        crumb('Overview', onTap: () => provider.selectShop(null)),
+        crumb(rootLabel, onTap: () => provider.selectShop(null)),
         sep(),
         crumb(
           selectedShop.name,

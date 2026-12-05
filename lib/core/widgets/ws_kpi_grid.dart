@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/ds_colors.dart';
-import '../../core/theme/ds_theme.dart';
-import '../../core/theme/ds_tokens.dart';
+import '../theme/ds_colors.dart';
+import '../theme/ds_theme.dart';
+import '../theme/ds_tokens.dart';
 import 'ds_components.dart';
 
 /// Data for one statistic card.
@@ -85,11 +85,7 @@ class WsKpiCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              DsPill(
-                label: kpi.badge,
-                accent: kpi.accent,
-                dense: true,
-              ),
+              DsPill(label: kpi.badge, accent: kpi.accent, dense: true),
             ],
           ),
           SizedBox(height: compact ? 12 : 16),
@@ -118,10 +114,7 @@ class WsKpiCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               kpi.subtext!,
-              style: t.caption.copyWith(
-                fontSize: 11.5,
-                color: c.textMuted,
-              ),
+              style: t.caption.copyWith(fontSize: 11.5, color: c.textMuted),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:wholesale_stock/models/wholesale_stock_models.dart';
-import 'package:wholesale_stock/services/wholesale_parsers.dart';
+import 'package:wholesale_stock/features/wholesale_shops/models/wholesale_stock_models.dart';
+import 'package:wholesale_stock/features/wholesale_shops/services/wholesale_parsers.dart';
 
-import '../../core/theme/ds_colors.dart';
-import '../../core/theme/ds_theme.dart';
-import '../../core/theme/ds_tokens.dart';
-import 'ds_buttons.dart';
-import 'ds_dialog.dart';
+import 'package:wholesale_stock/core/theme/ds_colors.dart';
+import 'package:wholesale_stock/core/theme/ds_theme.dart';
+import 'package:wholesale_stock/core/theme/ds_tokens.dart';
+import 'package:wholesale_stock/core/widgets/ds_buttons.dart';
+import 'package:wholesale_stock/core/widgets/ds_dialog.dart';
 
 /// Shared field decoration. Colours, borders and focus ring come from
 /// [DsTheme]; only label / hint / icon differ per field.

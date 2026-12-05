@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../core/theme/ds_theme.dart';
-import '../../core/theme/ds_tokens.dart';
+import '../theme/ds_theme.dart';
+import '../theme/ds_tokens.dart';
 
 // ---------------------------------------------------------------------------
 // DONUT CHART
@@ -45,12 +45,18 @@ class DsDonutChart extends StatefulWidget {
 }
 
 class _DsDonutChartState extends State<DsDonutChart> {
-  int _active = -1;
+  final ValueNotifier<int> _active = ValueNotifier<int>(-1);
 
   int get _total => widget.segments.fold(0, (s, e) => s + e.value);
 
+  @override
+  void dispose() {
+    _active.dispose();
+    super.dispose();
+  }
+
   void _setActive(int i) {
-    if (i != _active) setState(() => _active = i);
+    if (i != _active.value) _active.value = i;
   }
 
   int _hit(Offset p) {
@@ -78,106 +84,113 @@ class _DsDonutChartState extends State<DsDonutChart> {
     final c = context.ds;
     final t = context.dsText;
     final total = _total;
-    final active = (_active >= 0 && _active < widget.segments.length)
-        ? widget.segments[_active]
-        : null;
 
-    final donut = TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: DsMotion.slow,
-      curve: Curves.easeOutCubic,
-      builder: (context, progress, _) {
-        return MouseRegion(
-          onHover: (e) => _setActive(_hit(e.localPosition)),
-          onExit: (_) => _setActive(-1),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (d) {
-              final h = _hit(d.localPosition);
-              _setActive(h == _active ? -1 : h);
-            },
-            child: SizedBox(
-              width: widget.size,
-              height: widget.size,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  CustomPaint(
-                    size: Size.square(widget.size),
-                    painter: _DonutPainter(
-                      segments: widget.segments,
-                      progress: progress,
-                      activeIndex: _active,
-                      track: c.surfaceAlt,
-                      glowColor: c.primary,
-                      stroke: widget.stroke,
-                    ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.all(widget.stroke + 14),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '${active?.value ?? total}',
-                            style: t.display.copyWith(
-                              color: active?.color ?? c.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            active?.label ?? widget.centerCaption,
-                            textAlign: TextAlign.center,
-                            style: t.caption,
-                          ),
-                        ],
+    return ValueListenableBuilder<int>(
+      valueListenable: _active,
+      builder: (context, activeIndex, _) {
+        final active =
+            (activeIndex >= 0 && activeIndex < widget.segments.length)
+            ? widget.segments[activeIndex]
+            : null;
+
+        final donut = TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: DsMotion.slow,
+          curve: Curves.easeOutCubic,
+          builder: (context, progress, _) {
+            return MouseRegion(
+              onHover: (e) => _setActive(_hit(e.localPosition)),
+              onExit: (_) => _setActive(-1),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (d) {
+                  final h = _hit(d.localPosition);
+                  _setActive(h == activeIndex ? -1 : h);
+                },
+                child: SizedBox(
+                  width: widget.size,
+                  height: widget.size,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      CustomPaint(
+                        size: Size.square(widget.size),
+                        painter: _DonutPainter(
+                          segments: widget.segments,
+                          progress: progress,
+                          activeIndex: activeIndex,
+                          track: c.surfaceAlt,
+                          glowColor: c.primary,
+                          stroke: widget.stroke,
+                        ),
                       ),
-                    ),
+                      Padding(
+                        padding: EdgeInsets.all(widget.stroke + 14),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${active?.value ?? total}',
+                                style: t.display.copyWith(
+                                  color: active?.color ?? c.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                active?.label ?? widget.centerCaption,
+                                textAlign: TextAlign.center,
+                                style: t.caption,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         );
-      },
-    );
 
-    final legend = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < widget.segments.length; i++)
-          _DonutLegendRow(
-            segment: widget.segments[i],
-            total: total,
-            active: _active == i,
-            dimmed: _active >= 0 && _active != i,
-            onHover: (h) => _setActive(h ? i : -1),
-            onTap: () => _setActive(_active == i ? -1 : i),
-          ),
-      ],
-    );
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final sideBySide = constraints.maxWidth >= 440;
-        if (sideBySide) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              donut,
-              const SizedBox(width: 28),
-              Expanded(child: legend),
-            ],
-          );
-        }
-        return Column(
+        final legend = Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Center(child: donut),
-            const SizedBox(height: 18),
-            legend,
+            for (var i = 0; i < widget.segments.length; i++)
+              _DonutLegendRow(
+                segment: widget.segments[i],
+                total: total,
+                active: activeIndex == i,
+                dimmed: activeIndex >= 0 && activeIndex != i,
+                onHover: (h) => _setActive(h ? i : -1),
+                onTap: () => _setActive(activeIndex == i ? -1 : i),
+              ),
           ],
+        );
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final sideBySide = constraints.maxWidth >= 440;
+            if (sideBySide) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  donut,
+                  const SizedBox(width: 28),
+                  Expanded(child: legend),
+                ],
+              );
+            }
+            return Column(
+              children: [
+                Center(child: donut),
+                const SizedBox(height: 18),
+                legend,
+              ],
+            );
+          },
         );
       },
     );

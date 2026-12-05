@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:remixicon/remixicon.dart';
 
-import '../../core/theme/ds_colors.dart';
-import '../../core/theme/ds_theme.dart';
-import '../../core/theme/ds_tokens.dart';
+import '../theme/ds_colors.dart';
+import '../theme/ds_theme.dart';
+import '../theme/ds_tokens.dart';
 
 /// Elevated surface used for every dashboard panel.
 class DsCard extends StatefulWidget {
@@ -29,7 +29,13 @@ class DsCard extends StatefulWidget {
 }
 
 class _DsCardState extends State<DsCard> {
-  bool _hover = false;
+  final ValueNotifier<bool> _hover = ValueNotifier<bool>(false);
+
+  @override
+  void dispose() {
+    _hover.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,34 +53,38 @@ class _DsCardState extends State<DsCard> {
     }
 
     return MouseRegion(
-      onEnter: interactive ? (_) => setState(() => _hover = true) : null,
-      onExit: interactive ? (_) => setState(() => _hover = false) : null,
-      child: AnimatedContainer(
-        duration: DsMotion.fast,
-        curve: DsMotion.curve,
-        transform: Matrix4.translationValues(0, _hover ? -2 : 0, 0),
-        decoration: BoxDecoration(
-          color: c.surface,
-          gradient: c.isDark
-              ? LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.white.withValues(alpha: _hover ? 0.045 : 0.025),
-                    Colors.transparent,
-                  ],
-                  stops: const [0.0, 0.25],
-                )
-              : null,
-          borderRadius: radius,
-          border: Border.all(
-            color: _hover ? c.primary.withValues(alpha: 0.5) : c.border,
+      onEnter: interactive ? (_) => _hover.value = true : null,
+      onExit: interactive ? (_) => _hover.value = false : null,
+      child: ValueListenableBuilder<bool>(
+        valueListenable: _hover,
+        builder: (context, hover, child) => AnimatedContainer(
+          duration: DsMotion.fast,
+          curve: DsMotion.curve,
+          transform: Matrix4.translationValues(0, hover ? -2 : 0, 0),
+          decoration: BoxDecoration(
+            color: c.surface,
+            gradient: c.isDark
+                ? LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.white.withValues(alpha: hover ? 0.045 : 0.025),
+                      Colors.transparent,
+                    ],
+                    stops: const [0.0, 0.25],
+                  )
+                : null,
+            borderRadius: radius,
+            border: Border.all(
+              color: hover ? c.primary.withValues(alpha: 0.5) : c.border,
+            ),
+            boxShadow: widget.shadow
+                ? (hover ? c.liftedShadow : c.softShadow)
+                : null,
           ),
-          boxShadow: widget.shadow
-              ? (_hover ? c.liftedShadow : c.softShadow)
-              : null,
+          clipBehavior: widget.clip ? Clip.antiAlias : Clip.none,
+          child: child,
         ),
-        clipBehavior: widget.clip ? Clip.antiAlias : Clip.none,
         child: Material(type: MaterialType.transparency, child: content),
       ),
     );
@@ -487,18 +497,28 @@ class DsHoverRow extends StatefulWidget {
 }
 
 class _DsHoverRowState extends State<DsHoverRow> {
-  bool _hover = false;
+  final ValueNotifier<bool> _hover = ValueNotifier<bool>(false);
+
+  @override
+  void dispose() {
+    _hover.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.ds;
     return MouseRegion(
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: AnimatedContainer(
-        duration: DsMotion.fast,
-        color: _hover ? c.surfaceHover : Colors.transparent,
-        padding: widget.padding,
+      onEnter: (_) => _hover.value = true,
+      onExit: (_) => _hover.value = false,
+      child: ValueListenableBuilder<bool>(
+        valueListenable: _hover,
+        builder: (context, hover, child) => AnimatedContainer(
+          duration: DsMotion.fast,
+          color: hover ? c.surfaceHover : Colors.transparent,
+          padding: widget.padding,
+          child: child,
+        ),
         child: widget.child,
       ),
     );

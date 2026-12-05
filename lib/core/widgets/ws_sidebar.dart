@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:wholesale_stock/providers/theme_provider.dart';
-import 'package:wholesale_stock/providers/wholesale_stock_provider.dart';
+import 'package:wholesale_stock/core/provider/theme_provider.dart';
+import 'package:wholesale_stock/core/provider/wholesale_stock_provider.dart';
 
-import '../../core/theme/ds_colors.dart';
-import '../../core/theme/ds_theme.dart';
-import '../../core/theme/ds_tokens.dart';
+import '../theme/ds_colors.dart';
+import '../theme/ds_theme.dart';
+import '../theme/ds_tokens.dart';
 
 /// Brand mark used in the sidebar and drawer.
+/// Brand mark used in the sidebar and drawer. Tap to toggle the sidebar.
+/// Brand mark used in the sidebar and drawer.
+/// In compact (closed) mode, tapping it opens the sidebar.
 class WsBrandMark extends StatelessWidget {
-  const WsBrandMark({super.key, this.compact = false});
+  const WsBrandMark({super.key, this.compact = false, this.onTap});
 
   final bool compact;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -32,14 +36,23 @@ class WsBrandMark extends StatelessWidget {
           ),
         ],
       ),
-      child: const Icon(
-        RemixIcons.pulse_line,
-        color: Colors.white,
-        size: 19,
-      ),
+      child: const Icon(RemixIcons.pulse_line, color: Colors.white, size: 19),
     );
 
-    if (compact) return mark;
+    if (compact) {
+      if (onTap == null) return mark;
+      return Tooltip(
+        message: 'Open sidebar',
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: mark,
+          ),
+        ),
+      );
+    }
 
     return Row(
       children: [
@@ -71,7 +84,7 @@ class WsBrandMark extends StatelessWidget {
 
 /// Navigation rail contents. Rendered persistently on wide screens and inside
 /// a [Drawer] on phones / tablets.
-class WsSidebar extends StatefulWidget {
+class WsSidebar extends StatelessWidget {
   const WsSidebar({
     super.key,
     required this.onAddShop,
@@ -98,19 +111,9 @@ class WsSidebar extends StatefulWidget {
   final double collapsedWidth;
   final bool showBorder;
 
-  @override
-  State<WsSidebar> createState() => _WsSidebarState();
-}
-
-class _WsSidebarState extends State<WsSidebar> {
-  final TextEditingController _searchController = TextEditingController();
-  String _query = '';
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
+  // Below this animated width the expanded layout doesn't fit, so we keep
+  // showing the icon-only layout until the sidebar is wide enough.
+  static const double _fullLayoutMinWidth = 200;
 
   @override
   Widget build(BuildContext context) {
@@ -120,17 +123,9 @@ class _WsSidebarState extends State<WsSidebar> {
     final themeProvider = context.watch<ThemeProvider>();
     final selectedShop = provider.selectedShop;
     final isDark = themeProvider.isDark;
-    final isCollapsed = widget.collapsed;
-    final targetWidth = isCollapsed ? widget.collapsedWidth : widget.width;
+    final targetWidth = collapsed ? collapsedWidth : width;
 
     final allShops = provider.shops;
-    final filteredShops = _query.trim().isEmpty
-        ? allShops
-        : allShops
-              .where(
-                (s) => s.name.toLowerCase().contains(_query.trim().toLowerCase()),
-              )
-              .toList();
 
     final totalBranches = allShops.fold<int>(
       0,
@@ -143,82 +138,72 @@ class _WsSidebarState extends State<WsSidebar> {
       width: targetWidth,
       decoration: BoxDecoration(
         color: c.sidebarBg,
-        border: widget.showBorder
-            ? Border(right: BorderSide(color: c.border))
-            : null,
+        border: showBorder ? Border(right: BorderSide(color: c.border)) : null,
       ),
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildHeader(c, isCollapsed),
-            Divider(height: 1, color: c.divider),
-            const SizedBox(height: 14),
-            if (!isCollapsed) ...[
-              _sectionLabel(t, 'WORKSPACE'),
-              const SizedBox(height: 6),
-            ],
-            _NavItem(
-              icon: RemixIcons.dashboard_3_line,
-              activeIcon: RemixIcons.dashboard_3_fill,
-              label: 'Overview',
-              collapsed: isCollapsed,
-              active: selectedShop == null,
-              onTap: () {
-                provider.selectShop(null);
-                widget.onNavigated?.call();
-              },
-            ),
-            const SizedBox(height: 18),
-            _buildShopsHeader(c, t, allShops.length, isCollapsed),
-            if (!isCollapsed && allShops.length >= 4) ...[
-              const SizedBox(height: 8),
-              _buildShopSearch(c, t),
-            ],
-            const SizedBox(height: 8),
-            Expanded(
-              child: allShops.isEmpty
-                  ? _buildEmptyShops(t, isCollapsed)
-                  : (filteredShops.isEmpty
-                        ? _buildNoSearchMatches(t)
-                        : ListView.builder(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            itemCount: filteredShops.length,
-                            itemBuilder: (_, i) {
-                              final shop = filteredShops[i];
-                              final branchCount = provider
-                                  .branchesForShop(shop.id)
-                                  .length;
-                              final accent =
-                                  c.chartSeries[i % c.chartSeries.length];
-                              return _NavItem(
-                                icon: RemixIcons.store_2_line,
-                                monogram: _monogramFor(shop.name),
-                                monogramColor: accent,
-                                label: shop.name,
-                                trailingCount: branchCount,
-                                collapsed: isCollapsed,
-                                active: selectedShop?.id == shop.id,
-                                onTap: () {
-                                  provider.selectShop(shop.id);
-                                  widget.onNavigated?.call();
-                                },
-                              );
-                            },
-                          )),
-            ),
-            Divider(height: 1, color: c.divider),
-            _buildFooter(
-              c: c,
-              t: t,
-              isCollapsed: isCollapsed,
-              isDark: isDark,
-              shopCount: allShops.length,
-              branchCount: totalBranches,
-              last30Days: provider.last30DaysOnly,
-              onSelectTheme: themeProvider.setThemeMode,
-            ),
-          ],
+      child: ClipRect(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Collapsed if requested, OR if the animation hasn't yet made
+            // enough room for the expanded layout (fixes overflow on open).
+            final minFull = width < _fullLayoutMinWidth
+                ? width
+                : _fullLayoutMinWidth;
+            final isCollapsed = collapsed || constraints.maxWidth < minFull;
+
+            return SafeArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildHeader(c, isCollapsed),
+                  Divider(height: 1, color: c.divider),
+                  const SizedBox(height: 14),
+                  if (!isCollapsed) ...[
+                    _sectionLabel(t, 'WORKSPACE'),
+                    const SizedBox(height: 6),
+                  ],
+                  _NavItem(
+                    icon: RemixIcons.dashboard_3_line,
+                    activeIcon: RemixIcons.dashboard_3_fill,
+                    label: 'Overview',
+                    collapsed: isCollapsed,
+                    active:
+                        selectedShop == null &&
+                        provider.section == WorkspaceSection.overview,
+                    onTap: () {
+                      provider.selectSection(WorkspaceSection.overview);
+                      onNavigated?.call();
+                    },
+                  ),
+                  _NavItem(
+                    icon: RemixIcons.store_2_line,
+                    activeIcon: RemixIcons.store_2_fill,
+                    label: 'Wholesale Shops',
+                    trailingCount: allShops.length,
+                    collapsed: isCollapsed,
+                    active:
+                        selectedShop == null &&
+                        provider.section == WorkspaceSection.wholesaleShops,
+                    onTap: () {
+                      provider.selectSection(WorkspaceSection.wholesaleShops);
+                      onNavigated?.call();
+                    },
+                  ),
+                  const Spacer(),
+                  Divider(height: 1, color: c.divider),
+                  _buildFooter(
+                    c: c,
+                    t: t,
+                    isCollapsed: isCollapsed,
+                    isDark: isDark,
+                    shopCount: allShops.length,
+                    branchCount: totalBranches,
+                    last30Days: provider.last30DaysOnly,
+                    onSelectTheme: themeProvider.setThemeMode,
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
@@ -226,179 +211,25 @@ class _WsSidebarState extends State<WsSidebar> {
 
   Widget _buildHeader(DsColors c, bool isCollapsed) {
     if (isCollapsed) {
+      // Closed: no icon button, just the tappable pulse mark to open.
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 14),
-        child: Column(
-          children: [
-            const WsBrandMark(compact: true),
-            if (widget.onToggleCollapse != null) ...[
-              const SizedBox(height: 10),
-              _CollapseButton(
-                collapsed: true,
-                onTap: widget.onToggleCollapse!,
-              ),
-            ],
-          ],
+        child: Center(
+          child: WsBrandMark(compact: true, onTap: onToggleCollapse),
         ),
       );
     }
 
+    // Open: brand + collapse icon.
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 15, 12, 15),
       child: Row(
         children: [
           const Expanded(child: WsBrandMark()),
-          if (widget.onToggleCollapse != null)
-            _CollapseButton(
-              collapsed: false,
-              onTap: widget.onToggleCollapse!,
-            ),
+          if (onToggleCollapse != null)
+            _CollapseButton(collapsed: false, onTap: onToggleCollapse!),
         ],
       ),
-    );
-  }
-
-  Widget _buildShopsHeader(
-    DsColors c,
-    DsText t,
-    int shopCount,
-    bool isCollapsed,
-  ) {
-    if (isCollapsed) {
-      return Center(
-        child: Tooltip(
-          message: 'Add shop',
-          child: InkWell(
-            borderRadius: BorderRadius.circular(DsRadius.sm),
-            onTap: widget.onAddShop,
-            child: Container(
-              width: 36,
-              height: 30,
-              decoration: BoxDecoration(
-                color: c.primarySoft,
-                borderRadius: BorderRadius.circular(DsRadius.sm),
-                border: Border.all(color: c.primary.withValues(alpha: 0.2)),
-              ),
-              child: Icon(RemixIcons.add_line, size: 16, color: c.primary),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 0, 14, 0),
-      child: Row(
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                Text('WHOLESALE SHOPS', style: t.label),
-                if (shopCount > 0) ...[
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.surfaceAlt,
-                      borderRadius: BorderRadius.circular(DsRadius.pill),
-                    ),
-                    child: Text(
-                      '$shopCount',
-                      style: t.caption.copyWith(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          Tooltip(
-            message: 'Add shop',
-            child: InkWell(
-              borderRadius: BorderRadius.circular(DsRadius.sm),
-              onTap: widget.onAddShop,
-              child: Container(
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  color: c.primarySoft,
-                  borderRadius: BorderRadius.circular(DsRadius.sm),
-                ),
-                child: Icon(RemixIcons.add_line, size: 14, color: c.primary),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildShopSearch(DsColors c, DsText t) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: Container(
-        height: 34,
-        decoration: BoxDecoration(
-          color: c.surfaceAlt,
-          borderRadius: BorderRadius.circular(DsRadius.sm),
-          border: Border.all(color: c.border),
-        ),
-        child: TextField(
-          controller: _searchController,
-          onChanged: (v) => setState(() => _query = v),
-          style: t.caption.copyWith(color: c.textPrimary, fontSize: 12.5),
-          decoration: InputDecoration(
-            hintText: 'Filter shops...',
-            hintStyle: t.caption.copyWith(color: c.textMuted, fontSize: 12),
-            prefixIcon: Icon(
-              RemixIcons.search_line,
-              size: 14,
-              color: c.textMuted,
-            ),
-            prefixIconConstraints: const BoxConstraints(
-              minWidth: 32,
-              minHeight: 32,
-            ),
-            suffixIcon: _query.isEmpty
-                ? null
-                : InkWell(
-                    onTap: () {
-                      _searchController.clear();
-                      setState(() => _query = '');
-                    },
-                    child: Icon(
-                      RemixIcons.close_line,
-                      size: 14,
-                      color: c.textMuted,
-                    ),
-                  ),
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(vertical: 8),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyShops(DsText t, bool isCollapsed) {
-    if (isCollapsed) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-      child: Text('No shops added yet', style: t.caption),
-    );
-  }
-
-  Widget _buildNoSearchMatches(DsText t) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-      child: Text('No matching shops', style: t.caption),
     );
   }
 
@@ -510,19 +341,6 @@ class _WsSidebarState extends State<WsSidebar> {
     padding: const EdgeInsets.symmetric(horizontal: 18),
     child: Text(text, style: t.label),
   );
-
-  static String _monogramFor(String name) {
-    final parts = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((p) => p.isNotEmpty)
-        .toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) {
-      return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
-    }
-    return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-  }
 }
 
 class _CollapseButton extends StatelessWidget {
@@ -567,16 +385,12 @@ class _NavItem extends StatefulWidget {
     required this.active,
     required this.onTap,
     this.activeIcon,
-    this.monogram,
-    this.monogramColor,
     this.trailingCount,
     this.collapsed = false,
   });
 
   final IconData icon;
   final IconData? activeIcon;
-  final String? monogram;
-  final Color? monogramColor;
   final String label;
   final bool active;
   final VoidCallback onTap;
@@ -588,7 +402,13 @@ class _NavItem extends StatefulWidget {
 }
 
 class _NavItemState extends State<_NavItem> {
-  bool _hover = false;
+  final ValueNotifier<bool> _hover = ValueNotifier<bool>(false);
+
+  @override
+  void dispose() {
+    _hover.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -596,37 +416,11 @@ class _NavItemState extends State<_NavItem> {
     final t = context.dsText;
     final active = widget.active;
 
-    Widget leading;
-    if (widget.monogram != null) {
-      final accent = widget.monogramColor ?? c.primary;
-      leading = Container(
-        width: 24,
-        height: 24,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: active ? c.primary : accent.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(DsRadius.sm - 2),
-          border: Border.all(
-            color: active ? c.primary : accent.withValues(alpha: 0.28),
-          ),
-        ),
-        child: Text(
-          widget.monogram!,
-          style: t.caption.copyWith(
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-            color: active ? c.onPrimary : accent,
-            letterSpacing: 0.2,
-          ),
-        ),
-      );
-    } else {
-      leading = Icon(
-        active ? (widget.activeIcon ?? widget.icon) : widget.icon,
-        size: 18,
-        color: active ? c.primary : c.textMuted,
-      );
-    }
+    final leading = Icon(
+      active ? (widget.activeIcon ?? widget.icon) : widget.icon,
+      size: 18,
+      color: active ? c.primary : c.textMuted,
+    );
 
     if (widget.collapsed) {
       final tooltipText = widget.trailingCount != null
@@ -637,25 +431,29 @@ class _NavItemState extends State<_NavItem> {
         child: Tooltip(
           message: tooltipText,
           child: MouseRegion(
-            onEnter: (_) => setState(() => _hover = true),
-            onExit: (_) => setState(() => _hover = false),
+            onEnter: (_) => _hover.value = true,
+            onExit: (_) => _hover.value = false,
             child: InkWell(
               onTap: widget.onTap,
               borderRadius: BorderRadius.circular(DsRadius.md),
-              child: AnimatedContainer(
-                duration: DsMotion.fast,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: active
-                      ? c.primarySoft
-                      : (_hover ? c.surfaceHover : Colors.transparent),
-                  borderRadius: BorderRadius.circular(DsRadius.md),
-                  border: Border.all(
+              child: ValueListenableBuilder<bool>(
+                valueListenable: _hover,
+                builder: (context, hover, child) => AnimatedContainer(
+                  duration: DsMotion.fast,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
                     color: active
-                        ? c.primary.withValues(alpha: 0.24)
-                        : Colors.transparent,
+                        ? c.primarySoft
+                        : (hover ? c.surfaceHover : Colors.transparent),
+                    borderRadius: BorderRadius.circular(DsRadius.md),
+                    border: Border.all(
+                      color: active
+                          ? c.primary.withValues(alpha: 0.24)
+                          : Colors.transparent,
+                    ),
                   ),
+                  child: child,
                 ),
                 child: leading,
               ),
@@ -668,24 +466,28 @@ class _NavItemState extends State<_NavItem> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       child: MouseRegion(
-        onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
+        onEnter: (_) => _hover.value = true,
+        onExit: (_) => _hover.value = false,
         child: InkWell(
           onTap: widget.onTap,
           borderRadius: BorderRadius.circular(DsRadius.md),
-          child: AnimatedContainer(
-            duration: DsMotion.fast,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: active
-                  ? c.primarySoft
-                  : (_hover ? c.surfaceHover : Colors.transparent),
-              borderRadius: BorderRadius.circular(DsRadius.md),
-              border: Border.all(
+          child: ValueListenableBuilder<bool>(
+            valueListenable: _hover,
+            builder: (context, hover, child) => AnimatedContainer(
+              duration: DsMotion.fast,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
                 color: active
-                    ? c.primary.withValues(alpha: 0.2)
-                    : Colors.transparent,
+                    ? c.primarySoft
+                    : (hover ? c.surfaceHover : Colors.transparent),
+                borderRadius: BorderRadius.circular(DsRadius.md),
+                border: Border.all(
+                  color: active
+                      ? c.primary.withValues(alpha: 0.2)
+                      : Colors.transparent,
+                ),
               ),
+              child: child,
             ),
             child: Row(
               children: [

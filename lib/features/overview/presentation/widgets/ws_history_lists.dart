@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:wholesale_stock/models/wholesale_stock_models.dart';
-import 'package:wholesale_stock/providers/wholesale_stock_provider.dart';
+import 'package:wholesale_stock/features/wholesale_shops/models/wholesale_stock_models.dart';
+import 'package:wholesale_stock/core/provider/wholesale_stock_provider.dart';
 
-import '../../core/theme/ds_colors.dart';
-import '../../core/theme/ds_theme.dart';
-import 'ds_buttons.dart';
-import 'ds_components.dart';
-import 'ds_dialog.dart';
+import 'package:wholesale_stock/core/theme/ds_colors.dart';
+import 'package:wholesale_stock/core/theme/ds_theme.dart';
+import 'package:wholesale_stock/core/widgets/ds_buttons.dart';
+import 'package:wholesale_stock/core/widgets/ds_components.dart';
+import 'package:wholesale_stock/core/widgets/ds_dialog.dart';
 
 String _branchName(List<WholesaleBranch> branches, String branchId) =>
     branches.where((b) => b.id == branchId).firstOrNull?.name ??

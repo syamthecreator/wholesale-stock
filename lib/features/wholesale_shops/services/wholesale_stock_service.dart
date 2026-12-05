@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:wholesale_stock/models/wholesale_stock_models.dart';
+import 'package:wholesale_stock/features/wholesale_shops/models/wholesale_stock_models.dart';
 
 class WholesaleStockSnapshot {
   const WholesaleStockSnapshot({

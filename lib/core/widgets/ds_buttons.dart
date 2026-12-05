@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/ds_theme.dart';
-import '../../core/theme/ds_tokens.dart';
+import '../theme/ds_theme.dart';
+import '../theme/ds_tokens.dart';
 
 /// Filled call-to-action button with brand gradient (or danger tint).
 class DsPrimaryButton extends StatelessWidget {
